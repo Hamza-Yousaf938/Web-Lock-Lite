@@ -1,8 +1,9 @@
 # WebLock Lite
 
 **Course:** Mobile Application Development (Assignment 1)
-**Group name:** Individual project
-**Member:** Hamza [Last name] - ID: [Your student ID]
+
+**Member:** Hamza Yousaf - ID: B24F0406SE002
+**Member:** Ali Abdullah - ID: B24F1406SE042
 
 ## Project description
 
@@ -37,7 +38,7 @@ This is a smaller version of my earlier WebLock project. It keeps only the Andro
 ## Setup instructions
 
 1. Install [Android Studio](https://developer.android.com/studio).
-2. Clone this repository: `git clone https://github.com/your-username/weblock-lite.git`
+2. Clone this repository: `git clone https://github.com/Hamza-Yousaf938/Web-Lock-Lite.git`
 3. Open the project folder in Android Studio and wait for Gradle sync to finish.
 4. Create an emulator (or connect an Android phone with USB debugging on).
 5. Click **Run** to start the app.
