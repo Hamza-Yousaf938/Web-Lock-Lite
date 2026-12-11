@@ -1,49 +1,141 @@
 # WebLock Lite
 
-**Course:** Mobile Application Development (Assignment 1)
+**Course:** Mobile Application Development  
+**Assignment:** Assignment 2  
+**Platform:** Android
 
-**Member:** Hamza Yousaf - ID: B24F0406SE002
-**Member:** Ali Abdullah - ID: B24F1406SE042
+## Project Description
 
-## Project description
+WebLock Lite is an Android application designed to help university students manage distracting websites and improve their study focus.
 
-WebLock Lite is a simple Android app for university students who lose study time to distracting websites. The student keeps a list of websites to block, and the app blocks them on the phone. All data stays on the device and the app works offline.
+The application allows users to maintain a list of websites, organize them by category, add personal notes, manage their blocking status, and view usage statistics through a simple and user-friendly interface.
 
-This is a smaller version of my earlier WebLock project. It keeps only the Android website blocking idea.
+The application is developed using Kotlin and Jetpack Compose. It uses SharedPreferences with JSON to store website data locally, allowing changes to remain saved even after the application is closed or restarted.
 
-## Planned features
+## Team Members
 
-**Must**
-- Add, view, edit and delete blocked websites (domain, category, note)
-- Check that a domain is valid and not already in the list
-- Search the list by domain name
-- Main blocking switch (on / off)
-- Block active websites using the Android VpnService
+- **Hamza Yousaf** — B24F0406SE002
+- **Ali Abdullah** — B24F1406SE042
 
-**Should**
-- Filter by category and status, sort by name or date added
-- Turn blocking on or off for one site
-- Count blocked attempts and show them on a Statistics screen
+## Implemented Features
 
-**Could**
-- User accounts / login, cloud backup, time schedules, import / export, dark mode
+- **Home Screen:** View and manage the saved website list.
+- **Add Website:** Add websites with a domain, category, note, and active status.
+- **Edit Website:** Update existing website information.
+- **Delete Website:** Remove websites from the list.
+- **Search:** Search for websites by their domain name.
+- **Website Details:** View individual website information.
+- **Categories:** Organize websites into Social, Video, Games, and News.
+- **Blocking Status:** Enable or disable the overall blocking setting and manage individual website status.
+- **Statistics:** View website-related usage statistics and blocked attempts.
+- **Settings:** Manage application settings and available data options.
+- **Local Data Persistence:** Save website information and settings using SharedPreferences and JSON.
 
-## Tech stack
+## Screenshots
 
-- Kotlin with Jetpack Compose (native Android)
-- Room (SQLite) for local storage
-- Android VpnService (the one device integration)
-- Android Studio, Android Emulator / own phone, Git and GitHub
+The application screenshots are included in the project lab report.
 
-## Setup instructions
+## Technology Stack
 
-1. Install [Android Studio](https://developer.android.com/studio).
-2. Clone this repository: `git clone https://github.com/Hamza-Yousaf938/Web-Lock-Lite.git`
-3. Open the project folder in Android Studio and wait for Gradle sync to finish.
-4. Create an emulator (or connect an Android phone with USB debugging on).
-5. Click **Run** to start the app.
+- **Programming Language:** Kotlin
+- **UI Framework:** Jetpack Compose
+- **Navigation:** Navigation Compose
+- **Local Storage:** Android SharedPreferences
+- **Data Format:** JSON
+- **Development Environment:** Android Studio
+- **Version Control:** Git and GitHub
 
-## Folders
+## Project Setup
 
-- `app/` - Android app source code
-- `docs/` - report, flow diagram and wireframes
+### Prerequisites
+
+- Android Studio
+- Android SDK
+- Android Emulator or a compatible Android device
+- Internet connection for the initial Gradle dependency setup
+
+### Installation Steps
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/Hamza-Yousaf938/Web-Lock-Lite.git
+   ```
+
+2. Open the project in Android Studio.
+
+3. Wait for Gradle synchronization to complete.
+
+4. Start an Android Emulator or connect a compatible Android device.
+
+5. Build and install the application:
+
+   ```bash
+   ./gradlew installDebug
+   ```
+
+6. Run WebLock Lite on your device or emulator.
+
+## Data Storage
+
+WebLock Lite uses Android SharedPreferences to store application data locally.
+
+Website records are serialized into JSON and saved on the device. The application restores the saved information when it starts again.
+
+Stored information includes:
+
+- Website domains and categories
+- Personal notes
+- Website active status
+- Added dates and statistics
+- Overall blocking setting
+
+The application uses local storage and does not require a user account or cloud database.
+
+## Project Structure
+
+```text
+Web-Lock-Lite/
+│
+├── app/
+│   └── src/
+│       └── main/
+│           ├── java/com/example/weblocklite/
+│           │   ├── data/
+│           │   │   ├── Site.kt
+│           │   │   └── SiteStore.kt
+│           │   │
+│           │   ├── navigation/
+│           │   │   ├── Routes.kt
+│           │   │   └── AppNavigation.kt
+│           │   │
+│           │   ├── ui/
+│           │   │   ├── components/
+│           │   │   ├── screens/
+│           │   │   └── theme/
+│           │   │
+│           │   └── MainActivity.kt
+│           │
+│           └── res/
+│
+├── docs/
+│   └── Lab Report and Project Documentation
+│
+├── build.gradle.kts
+├── settings.gradle.kts
+└── README.md
+```
+
+## Future Improvements
+
+- Implement actual website-blocking enforcement.
+- Integrate Android VpnService for network-level website blocking.
+- Add scheduling options for website restrictions.
+- Improve statistics with real-time usage tracking.
+- Add backup and restore functionality.
+
+## Repository
+
+GitHub: https://github.com/Hamza-Yousaf938/Web-Lock-Lite
+
+**Note:** This project is developed as part of the Mobile Application Development coursework at Pak-Austria Fachhochschule Institute of Applied Sciences and Technology (PAF-IAST).
