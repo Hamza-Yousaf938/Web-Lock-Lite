@@ -17,7 +17,8 @@ object Dimens {
     val BarLabelWidth = 128.dp
     val BarHeight = 20.dp
     val BarRadius = 4.dp
-    val ChartHeight = 140.dp
+    val ChartHeight = 170.dp
+    val ChartMaxBar = 120.dp   // height of the tallest chart bar
     val ChartBarWidth = 28.dp
     val ChartUnit = 12.dp   // height of the chart bar for value 1
     val IconLarge = 48.dp

@@ -27,6 +27,7 @@ import com.example.weblocklite.ui.theme.Accent
 import com.example.weblocklite.ui.theme.Danger
 import com.example.weblocklite.ui.theme.Dimens
 import com.example.weblocklite.ui.theme.ScreenBackground
+import com.example.weblocklite.vpn.BlockingController
 
 // Screen 4: Settings
 @Composable
@@ -49,27 +50,23 @@ fun SettingsScreen(onTabClick: (String) -> Unit) {
             SwitchCard(
                 title = "Website blocking (VPN)",
                 subtitle = "Turn blocking on or off",
-                checked = SiteStore.blockingEnabled,
-                onCheckedChange = { SiteStore.blockingEnabled = it }
+                checked = SiteStore.blockingActive,
+                onCheckedChange = { BlockingController.setBlocking(it) }
             )
             InfoCard(
                 title = "VPN permission",
                 subtitle = "Needed to block websites",
                 trailing = {
                     Text(
-                        text = "Granted",
+                        text = if (SiteStore.vpnPermissionGranted) "Granted" else "Not granted",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Accent
+                        color = if (SiteStore.vpnPermissionGranted) Accent else Danger
                     )
                 }
             )
             SecondaryButton(
                 text = "Clear blocked attempts history",
                 onClick = { SiteStore.resetStats() }
-            )
-            SecondaryButton(
-                text = "Restore demo data",
-                onClick = { SiteStore.resetDemoData() }
             )
             SecondaryButton(
                 text = "Delete all sites",

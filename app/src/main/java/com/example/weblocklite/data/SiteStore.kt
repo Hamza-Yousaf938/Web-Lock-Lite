@@ -1,179 +1,114 @@
-
 package com.example.weblocklite.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import org.json.JSONArray
-import org.json.JSONObject
+import androidx.compose.runtime.setValue
 
+// Holds the data the screens show. Every change is written to the SQLite database
+// first (through SiteRepository), then the list on screen is reloaded from it.
+// So the database is the single source of truth and data survives a restart.
 object SiteStore {
-
-    private const val PREFS_NAME = "weblocklite_preferences"
-    private const val KEY_SITES = "saved_sites"
-    private const val KEY_BLOCKING = "blocking_enabled"
-    private const val KEY_NEXT_ID = "next_id"
-
-    private var preferences: android.content.SharedPreferences? = null
-    private var initialized = false
 
     val categories = listOf("Social", "Video", "Games", "News")
 
-    val weekDays = listOf("M", "T", "W", "T", "F", "S", "S")
-    val weekValues = listOf(5, 8, 3, 9, 6, 10, 5)
-
-    private val blockingState = mutableStateOf(true)
-
-    var blockingEnabled: Boolean
-        get() = blockingState.value
-        set(value) {
-            blockingState.value = value
-            saveData()
-        }
-
+    // State read by the screens
     val sites = mutableStateListOf<Site>()
+    var weekDays by mutableStateOf(listOf<String>())
+        private set
+    var weekValues by mutableStateOf(listOf<Int>())
+        private set
+    var blockingActive by mutableStateOf(false)
+        private set
+    var vpnPermissionGranted by mutableStateOf(false)
 
-    private var nextId = 9
+    private lateinit var repo: SiteRepository
+    private lateinit var prefs: SharedPreferences
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    // Initialize saved data when the app starts
-    fun initialize(context: Context) {
-        if (initialized) return
+    // domain -> site id, only for sites that are switched on (read by the VPN thread)
+    @Volatile
+    private var blockedIds: Map<String, Int> = emptyMap()
 
-        preferences = context.applicationContext.getSharedPreferences(
-            PREFS_NAME,
-            Context.MODE_PRIVATE
-        )
-
-        val savedSites = preferences?.getString(KEY_SITES, null)
-
-        if (savedSites == null) {
-            sites.addAll(demoSites())
-            blockingState.value = true
-            nextId = 9
-            saveData()
-        } else {
-            try {
-                val array = JSONArray(savedSites)
-
-                for (i in 0 until array.length()) {
-                    val item = array.getJSONObject(i)
-
-                    sites.add(
-                        Site(
-                            id = item.getInt("id"),
-                            domain = item.getString("domain"),
-                            category = item.getString("category"),
-                            note = item.getString("note"),
-                            dateAdded = item.getString("dateAdded"),
-                            attempts = item.getInt("attempts"),
-                            lastBlocked = item.getString("lastBlocked"),
-                            active = item.getBoolean("active")
-                        )
-                    )
-                }
-
-                blockingState.value =
-                    preferences?.getBoolean(KEY_BLOCKING, true) ?: true
-
-                nextId = preferences?.getInt(
-                    KEY_NEXT_ID,
-                    (sites.maxOfOrNull { it.id } ?: 0) + 1
-                ) ?: 9
-
-            } catch (e: Exception) {
-                sites.clear()
-                sites.addAll(demoSites())
-                blockingState.value = true
-                nextId = 9
-                saveData()
-            }
-        }
-
-        initialized = true
+    // Call once when the app (or the VPN service) starts
+    @Synchronized
+    fun init(context: Context) {
+        if (::repo.isInitialized) return
+        val app = context.applicationContext
+        repo = SiteRepository(app)
+        prefs = app.getSharedPreferences("weblock_settings", Context.MODE_PRIVATE)
+        blockingActive = prefs.getBoolean("blocking_enabled", false)
+        reload()
     }
 
-    // Save all data permanently
-    private fun saveData() {
-        val array = JSONArray()
-
-        sites.forEach { site ->
-            val item = JSONObject().apply {
-                put("id", site.id)
-                put("domain", site.domain)
-                put("category", site.category)
-                put("note", site.note)
-                put("dateAdded", site.dateAdded)
-                put("attempts", site.attempts)
-                put("lastBlocked", site.lastBlocked)
-                put("active", site.active)
-            }
-
-            array.put(item)
-        }
-
-        preferences?.edit()
-            ?.putString(KEY_SITES, array.toString())
-            ?.putBoolean(KEY_BLOCKING, blockingState.value)
-            ?.putInt(KEY_NEXT_ID, nextId)
-            ?.apply()
+    // Read everything from the database again
+    fun reload() {
+        sites.clear()
+        sites.addAll(repo.getAll())
+        blockedIds = sites.filter { it.active }.associate { it.domain to it.id }
+        val (days, values) = repo.last7Days()
+        weekDays = days
+        weekValues = values
     }
 
-    private fun demoSites(): List<Site> = listOf(
-        Site(1, "facebook.com", "Social", "Only after study hours", "05 Oct 2026", 12, "Today, 4:20 PM", true),
-        Site(2, "youtube.com", "Video", "Only after study hours", "12 Oct 2026", 14, "Today, 4:20 PM", true),
-        Site(3, "instagram.com", "Social", "", "13 Oct 2026", 9, "Yesterday, 9:10 PM", true),
-        Site(4, "reddit.com", "Social", "Open only after 9 PM", "20 Oct 2026", 0, "Never", false),
-        Site(5, "tiktok.com", "Video", "", "22 Oct 2026", 6, "2 days ago", true),
-        Site(6, "roblox.com", "Games", "Distracts me in exam week", "28 Oct 2026", 3, "3 days ago", true),
-        Site(7, "epicgames.com", "Games", "", "01 Nov 2026", 2, "Last week", false),
-        Site(8, "geo.tv", "News", "Check news only at night", "05 Nov 2026", 0, "Never", true)
-    )
+    fun find(id: Int): Site? = sites.firstOrNull { it.id == id }
 
-    fun find(id: Int): Site? =
-        sites.firstOrNull { it.id == id }
+    // ---------- Create / Update / Delete ----------
 
-    fun add(domain: String, category: String, note: String, active: Boolean) {
-        sites.add(
-            0,
-            Site(nextId++, domain, category, note, "06 Dec 2026", 0, "Never", active)
-        )
-        saveData()
+    fun add(domain: String, category: String, note: String, active: Boolean): Boolean {
+        val ok = repo.insert(domain, category, note, active)
+        reload()
+        return ok
     }
 
-    fun update(site: Site) {
-        val index = sites.indexOfFirst { it.id == site.id }
-
-        if (index >= 0) {
-            sites[index] = site
-            saveData()
-        }
+    fun update(site: Site): Boolean {
+        val ok = repo.update(site.id, site.domain, site.category, site.note, site.active)
+        reload()
+        return ok
     }
 
     fun delete(id: Int) {
-        sites.removeAll { it.id == id }
-        saveData()
+        repo.delete(id)
+        reload()
     }
 
     fun clearAll() {
-        sites.clear()
-        saveData()
+        repo.deleteAll()
+        reload()
     }
 
     fun resetStats() {
-        for (i in sites.indices) {
-            sites[i] = sites[i].copy(attempts = 0)
+        repo.clearEvents()
+        reload()
+    }
+
+    fun totalAttempts(): Int = sites.sumOf { it.attempts }
+
+    // ---------- Blocking setting ----------
+
+    fun setBlockingEnabled(enabled: Boolean) {
+        blockingActive = enabled
+        prefs.edit().putBoolean("blocking_enabled", enabled).apply()
+    }
+
+    // ---------- Used by the VPN service (runs on another thread) ----------
+
+    // Returns the id of the blocked site that matches this domain, or null.
+    // "www.facebook.com" matches the site "facebook.com".
+    fun matchBlockedSiteId(name: String): Int? {
+        for ((domain, id) in blockedIds) {
+            if (name == domain || name.endsWith(".$domain")) return id
         }
-        saveData()
+        return null
     }
 
-    fun resetDemoData() {
-        sites.clear()
-        sites.addAll(demoSites())
-        nextId = 9
-        blockingEnabled = true
-        saveData()
+    // Save one blocked attempt and refresh the screens
+    fun recordBlock(siteId: Int) {
+        repo.addBlockEvent(siteId, System.currentTimeMillis())
+        mainHandler.post { reload() }
     }
-
-    fun totalAttempts(): Int =
-        sites.sumOf { it.attempts }
 }

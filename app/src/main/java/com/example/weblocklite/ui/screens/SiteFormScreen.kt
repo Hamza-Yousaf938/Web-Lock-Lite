@@ -24,7 +24,20 @@ import com.example.weblocklite.ui.components.SwitchCard
 import com.example.weblocklite.ui.theme.Dimens
 import com.example.weblocklite.ui.theme.ScreenBackground
 
-private val DomainPattern = Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$")
+// Validation rules
+private const val MAX_DOMAIN_LENGTH = 100
+private const val MAX_NOTE_LENGTH = 200
+// example: youtube.com, www.bbc.co.uk (letters, digits, hyphens, ends with a real extension)
+private val DomainPattern = Regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$")
+
+// Makes "https://www.YouTube.com/watch?v=1" become "youtube.com"
+private fun cleanDomain(input: String): String {
+    var d = input.trim().lowercase()
+    d = d.removePrefix("https://").removePrefix("http://")
+    d = d.substringBefore("/").substringBefore("?").substringBefore("#").substringBefore(":")
+    d = d.removePrefix("www.")
+    return d
+}
 
 // Screen 5: Add / Edit Site (siteId = -1 means a new site)
 @Composable
@@ -42,21 +55,29 @@ fun SiteFormScreen(
     var note by rememberSaveable(siteId) { mutableStateOf(existing?.note ?: "") }
     var active by rememberSaveable(siteId) { mutableStateOf(existing?.active ?: true) }
     var domainError by remember { mutableStateOf<String?>(null) }
+    var noteError by remember { mutableStateOf<String?>(null) }
 
-    // Check the form. If it is OK, update the list and go back.
+    // Check the form. If it is OK, save to the database and go back.
     val onSave: () -> Unit = {
-        val clean = domain.trim().lowercase()
-        val error: String? = when {
+        val clean = cleanDomain(domain)
+        val problem: String? = when {
             clean.isEmpty() -> "Domain cannot be empty"
+            clean.length > MAX_DOMAIN_LENGTH -> "Domain is too long (maximum $MAX_DOMAIN_LENGTH characters)"
             !DomainPattern.matches(clean) -> "Enter a valid domain, for example youtube.com"
             SiteStore.sites.any { it.domain == clean && it.id != existing?.id } ->
                 "This site is already in the list"
             else -> null
         }
-        if (error != null) {
-            domainError = error
-        } else {
-            if (existing != null) {
+        val noteProblem: String? =
+            if (note.trim().length > MAX_NOTE_LENGTH) {
+                "Note is too long (maximum $MAX_NOTE_LENGTH characters)"
+            } else null
+
+        domainError = problem
+        noteError = noteProblem
+
+        if (problem == null && noteProblem == null) {
+            val saved = if (existing != null) {
                 SiteStore.update(
                     existing.copy(
                         domain = clean,
@@ -68,7 +89,11 @@ fun SiteFormScreen(
             } else {
                 SiteStore.add(clean, category, note.trim(), active)
             }
-            onBack()
+            if (saved) {
+                onBack()
+            } else {
+                domainError = "Could not save this site. Please try again."
+            }
         }
     }
 
@@ -103,7 +128,12 @@ fun SiteFormScreen(
             AppTextField(
                 label = "Note (optional)",
                 value = note,
-                onValueChange = { note = it },
+                onValueChange = {
+                    note = it
+                    noteError = null
+                },
+                hint = "${note.length}/$MAX_NOTE_LENGTH",
+                errorText = noteError,
                 singleLine = false,
                 minLines = 3
             )
