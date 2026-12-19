@@ -35,7 +35,7 @@ import com.example.weblocklite.ui.theme.Primary
 import com.example.weblocklite.ui.theme.ScreenBackground
 import com.example.weblocklite.ui.theme.TextGrey
 
-// Screen 3: Statistics (dummy numbers)
+// Screen 3: Statistics (real numbers from the database)
 @Composable
 fun StatsScreen(onTabClick: (String) -> Unit) {
     val top = SiteStore.sites
@@ -126,6 +126,8 @@ private fun BarRow(label: String, value: Int, fraction: Float) {
 // Column chart for the last 7 days
 @Composable
 private fun WeekChart() {
+    val values = SiteStore.weekValues
+    val biggest = (values.maxOrNull() ?: 0).coerceAtLeast(1)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -133,16 +135,21 @@ private fun WeekChart() {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {
-        SiteStore.weekValues.forEachIndexed { index, value ->
+        values.forEachIndexed { index, value ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = value.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextGrey
+                )
                 Box(
                     modifier = Modifier
                         .width(Dimens.ChartBarWidth)
-                        .height(Dimens.ChartUnit * value)
+                        .height(maxOf(Dimens.BarRadius, Dimens.ChartMaxBar * (value / biggest.toFloat())))
                         .background(Primary, RoundedCornerShape(Dimens.BarRadius))
                 )
                 Text(
-                    text = SiteStore.weekDays[index],
+                    text = SiteStore.weekDays.getOrElse(index) { "" },
                     style = MaterialTheme.typography.labelSmall,
                     color = TextGrey
                 )

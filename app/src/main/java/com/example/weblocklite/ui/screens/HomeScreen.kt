@@ -25,6 +25,7 @@ import com.example.weblocklite.ui.theme.Dimens
 import com.example.weblocklite.ui.theme.Primary
 import com.example.weblocklite.ui.theme.ScreenBackground
 import com.example.weblocklite.ui.theme.White
+import com.example.weblocklite.vpn.BlockingController
 
 // Screen 1: Home (start screen). List of blocked sites.
 @Composable
@@ -35,7 +36,7 @@ fun HomeScreen(
 ) {
     val sites = SiteStore.sites
     val activeCount = sites.count { it.active }
-    val blocking = SiteStore.blockingEnabled
+    val blocking = SiteStore.blockingActive
 
     Scaffold(
         containerColor = ScreenBackground,
@@ -68,7 +69,7 @@ fun HomeScreen(
                     title = if (blocking) "Blocking is ON" else "Blocking is OFF",
                     subtitle = if (blocking) "$activeCount sites are being blocked" else "Blocking is paused",
                     checked = blocking,
-                    onCheckedChange = { SiteStore.blockingEnabled = it }
+                    onCheckedChange = { BlockingController.setBlocking(it) }
                 )
             }
             if (sites.isEmpty()) {
